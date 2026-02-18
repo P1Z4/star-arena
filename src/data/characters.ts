@@ -630,7 +630,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       {
         id: "skill_raise_ally",
         name: "Raise Ally",
-        description: "Revive a dead player with low HP.",
+        description: "Revive a dead player with 1 HP, 1 shield. They cannot take damage until end of this turn.",
         category: "SelfDefence",
         baseCooldown: 5,
         maxLevel: 3,
@@ -975,4 +975,54 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       },
     ],
   },
+  // 神将：仅通过兑换码「孙圣毓真帅」解锁，不显示在正常角色列表
+  {
+    id: "role_divine_general",
+    name: "Divine General",
+    description: "10 HP. Two piercing skills: 5 damage (CD 0), 10 damage (CD 0).",
+    maxHp: 10,
+    powerRating: 120,
+    tags: ["secret", "pierce", "high_hp"],
+    skills: [
+      {
+        id: "skill_divine_strike_5",
+        name: "Divine Strike",
+        description: "Deal 5 pierce damage. CD: 0.",
+        category: "Damage",
+        baseCooldown: 0,
+        maxLevel: 1,
+        levelConfigs: [{ level: 1, cooldown: 0, powerValue: 5 }],
+        targetType: "SingleOther",
+        canTargetDead: false,
+        effectScriptId: "skill_piercing_damage",
+      },
+      {
+        id: "skill_divine_strike_10",
+        name: "Divine Smite",
+        description: "Deal 10 pierce damage. CD: 0.",
+        category: "Damage",
+        baseCooldown: 0,
+        maxLevel: 1,
+        levelConfigs: [{ level: 1, cooldown: 0, powerValue: 10 }],
+        targetType: "SingleOther",
+        canTargetDead: false,
+        effectScriptId: "skill_piercing_damage",
+      },
+      {
+        id: "skill_divine_restore",
+        name: "Divine Restore",
+        description: "Heal 5 HP and gain 5 shield. CD: 0.",
+        category: "SelfDefence",
+        baseCooldown: 0,
+        maxLevel: 1,
+        levelConfigs: [{ level: 1, cooldown: 0, powerValue: 5, extraParams: { shield: 5 } }],
+        targetType: "Self",
+        canTargetDead: false,
+        effectScriptId: "skill_heal_and_shield_self",
+      },
+    ],
+  },
 ];
+
+/** Bot 不可选用；仅兑换码解锁且可被玩家隐藏 */
+export const DIVINE_GENERAL_ROLE_ID = "role_divine_general";

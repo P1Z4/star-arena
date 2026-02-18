@@ -6,7 +6,7 @@ import {
   RoleInstance,
   SkillInstance,
 } from "../models";
-import { ROLE_TEMPLATES } from "../data/characters";
+import { ROLE_TEMPLATES, DIVINE_GENERAL_ROLE_ID } from "../data/characters";
 import { CARD_TEMPLATES } from "../data/cards";
 
 /** 团队模式超过3回合：进攻牌映射到最高级版本 */
@@ -66,9 +66,11 @@ function createRoleInstance(templateId: string): RoleInstance {
   };
 }
 
+/** Bot 不可选用神将 */
 function randomRoleId(): string {
-  const idx = Math.floor(Math.random() * ROLE_TEMPLATES.length);
-  return ROLE_TEMPLATES[idx].id;
+  const botEligible = ROLE_TEMPLATES.filter((r) => r.id !== DIVINE_GENERAL_ROLE_ID);
+  const idx = Math.floor(Math.random() * botEligible.length);
+  return botEligible[idx].id;
 }
 
 function createCardInstance(templateId: string): CardInstance {
@@ -107,6 +109,49 @@ export interface CreateGameOptions {
   playerCount?: number;
   /** Role template id for human (P1). If not set, random. */
   humanRoleId?: string;
+  /** 局内显示的用户名（替代 P1） */
+  humanDisplayName?: string;
+  /** 1v1 时对手（P2 Bot）的显示名 */
+  opponentDisplayName?: string;
+}
+
+/** Bot 局内随机显示名池，每局随机分配不重复 */
+const BOT_DISPLAY_NAMES = [
+  "霸道的温柔", "林间漫步", "虎瘦雄心在", "迟暮花未央", "黑道学生",
+  "蚊子你还是改吃素吧", "何必自导自演", "樱清木然", "我为王者ヴ", "永生天下",
+  "月夜舞尽离殇", "シ剑留痕", "星坠孤城", "清水幽魚", "黑暗シ战魂",
+  "孤雪寂江│寒", "随梦逐流", "一羽霓裳等君还", "少年玩命卟玩心~", "伤丶半世流离",
+  "素衣青丝", "玫瑰→盛夏", "酷到招风", "明骚易躲暗箭难防", "此刻的此刻只是无奈",
+  "下骨瓷", "梦醒月落", "七重纱衣", "陪你奋斗有我强悍的温柔", "梦醉西楼",
+  "冷眼看你↖演", "挽弓射天狼", "血色杀戮者", "紫陌彡红尘", "丿飓风丨音速",
+  "盾破⌒千軍", "薄荷糖的夏天", "单身闯天下シ", "慠视苍鉎", "天降幽鬼↖",
+  "嗜血妖娆", "独领ㄨ五尊", "♀举火焚天♂", "牛斩天虾", "战殇",
+  "浮生远离", "至尊狂魔", "雪漫似穹天", "逍遥独凌天", "锦年衍生烦愁",
+  "蓦然回首丶如此不堪。", "狂神の战天", "坐在坟前调戏鬼", "森芋暖暖", "白衣男神",
+  "徒手战沙场", "傲视之巅", "王者↖孤独", "王者丶剑啸", "婪念念",
+  "对沵的情只深不浅", "半陰天ゆ", "幻妖の寶貝", "暖南倾绿", "暴走通缉者",
+  "潇湘幽竹", "灭神轰仙", "灬煞桖江楜", "长街有风", "红颜劫",
+  "吟雪照山乾", "冷风影", "情つ不缺钱", "凉生凉忆", "莫殇鑫",
+  "一剑破苍天", "无语问苍天", "女王大人", "紫火凤の", "狂战天下",
+  "挥剑断天下", "酸甜柚子", "薄荷凉", "待卿归来", "北燕南飞",
+  "触不及的温柔", "冷暖自知-", "狂暴", "￠对猪乱弹琴", "痞子绅士",
+  "血染迷恋", "夜上濃妝", "恋雪兮陌", "残血战狼王", "越是在乎的人越猜不透",
+  "一缕茶烟", "战磕女王", "清亭长日", "笑望江山", "野性稳江山",
+  "傲雪寒梅", "零帝", "笙歌君独幽", "独坐山巅", "Banana",
+];
+
+function shuffleNames(count: number): string[] {
+  const copy = [...BOT_DISPLAY_NAMES];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy.slice(0, count);
+}
+
+/** 返回随机不重复的 Bot 显示名，用于决斗场选人等 */
+export function getRandomBotNames(count: number): string[] {
+  return shuffleNames(count);
 }
 
 export function createGame(
@@ -121,6 +166,13 @@ export function createGame(
   const playerCount =
     gameMode === "team" ? 8 : Math.min(8, Math.max(2, options.playerCount ?? 4));
   const humanRoleId = options.humanRoleId;
+  const humanDisplayName = options.humanDisplayName?.trim() || "Player 1";
+  const opponentDisplayName = options.opponentDisplayName?.trim();
+  const botNames =
+    playerCount === 2 && opponentDisplayName
+      ? [opponentDisplayName]
+      : shuffleNames(playerCount - 1);
+  let botIndex = 0;
 
   const players: PlayerInGame[] = [];
   const humanSeat = 1;
@@ -129,8 +181,9 @@ export function createGame(
 
   for (let i = 0; i < playerCount; i++) {
     const playerId = `P${i + 1}`;
+    const isHuman = i + 1 === humanSeat;
     const roleId =
-      i + 1 === humanSeat && humanRoleId
+      isHuman && humanRoleId
         ? humanRoleId
         : randomRoleId();
     const roleInstance = createRoleInstance(roleId);
@@ -140,6 +193,11 @@ export function createGame(
           ? "teamA"
           : "teamB"
         : undefined;
+    const displayName = isHuman
+      ? humanDisplayName
+      : gameMode === "personal" && !opponentDisplayName
+        ? "Bot"
+        : botNames[botIndex++];
     players.push({
       playerId,
       seatNumber: i + 1,
@@ -149,8 +207,12 @@ export function createGame(
       totalUsedSkillPoints: 0,
       damageThisTurn: 0,
       damageLastTurn: 0,
-      isBot: i + 1 !== humanSeat,
+      isBot: !isHuman,
+      displayName,
       teamId,
+      totalDamageDealt: 0,
+      totalDamageReceived: 0,
+      kills: 0,
     });
   }
 
@@ -169,6 +231,7 @@ export function createGame(
     alivePlayerCount: players.length,
     winnerPlayerIds: [],
     gameMode,
+    deathOrder: [],
   };
 
   return state;
@@ -208,6 +271,71 @@ function getAlivePlayers(state: GameState): PlayerInGame[] {
   return state.players.filter((p) => p.status === "Alive");
 }
 
+/** Each round, at most one bot can escape; each alive bot has BOT_ESCAPE_CHANCE (2%) to be the one. */
+const BOT_ESCAPE_CHANCE = 0.02;
+
+function tryBotEscapeRound(state: GameState): void {
+  const aliveBots = state.players.filter(
+    (p) => p.isBot && p.status === "Alive"
+  );
+  if (aliveBots.length === 0) return;
+  // Random order so 2% is per bot and we take at most one
+  for (let i = aliveBots.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [aliveBots[i], aliveBots[j]] = [aliveBots[j], aliveBots[i]];
+  }
+  for (const p of aliveBots) {
+    if (Math.random() < BOT_ESCAPE_CHANCE) {
+      p.status = "Escaped";
+      state.alivePlayerCount = getAlivePlayers(state).length;
+      return;
+    }
+  }
+}
+
+/** Dead players that can be revived by Raise Ally: in personal mode only self (if dead); in team mode self or dead teammates. */
+export function getValidReviveTargets(
+  state: GameState,
+  casterPlayerId: string
+): PlayerInGame[] {
+  const dead = state.players.filter((p) => p.status === "Dead");
+  if (state.gameMode === "personal") {
+    return dead.filter((p) => p.playerId === casterPlayerId);
+  }
+  return dead.filter(
+    (p) =>
+      p.playerId === casterPlayerId ||
+      isSameTeam(state, casterPlayerId, p.playerId)
+  );
+}
+
+function revivePlayer(
+  state: GameState,
+  target: PlayerInGame,
+  sourcePlayerId?: string,
+  setRaiseAllyImmune?: boolean
+) {
+  if (target.status !== "Dead") return;
+  target.status = "Alive";
+  target.role.currentHp = 1;
+  target.role.shield = 1;
+  state.alivePlayerCount = getAlivePlayers(state).length;
+  state.lastRevive = {
+    targetPlayerId: target.playerId,
+    sourcePlayerId: sourcePlayerId ?? target.playerId,
+  };
+  if (setRaiseAllyImmune) {
+    state.damageImmuneUntilEndOfTurn = state.damageImmuneUntilEndOfTurn ?? [];
+    if (!state.damageImmuneUntilEndOfTurn.includes(target.playerId)) {
+      state.damageImmuneUntilEndOfTurn.push(target.playerId);
+    }
+  }
+  // So "first one dead" is not the revived player if they die again later
+  if (state.deathOrder?.length) {
+    state.deathOrder = state.deathOrder.filter((id) => id !== target.playerId);
+  }
+}
+
 function applyDamage(
   state: GameState,
   source: PlayerInGame | null,
@@ -217,6 +345,7 @@ function applyDamage(
 ) {
   if (amount <= 0) return;
   if (target.status !== "Alive") return;
+  if (state.damageImmuneUntilEndOfTurn?.includes(target.playerId)) return;
   if (
     state.gameMode === "team" &&
     source &&
@@ -258,24 +387,53 @@ function applyDamage(
   ) {
     target.role.ignoreNextLethal = false;
     target.role.currentHp = 1;
-    if (source) source.damageThisTurn += remaining - 1;
+    const nonLethal = remaining - 1;
+    if (source) {
+      source.damageThisTurn += nonLethal;
+      source.totalDamageDealt = (source.totalDamageDealt ?? 0) + nonLethal;
+    }
+    target.totalDamageReceived = (target.totalDamageReceived ?? 0) + nonLethal;
     return;
   }
 
   target.role.currentHp -= remaining;
+  const actualDamage = remaining;
   if (source) {
-    source.damageThisTurn += remaining;
+    source.damageThisTurn += actualDamage;
+    source.totalDamageDealt = (source.totalDamageDealt ?? 0) + actualDamage;
   }
+  target.totalDamageReceived = (target.totalDamageReceived ?? 0) + actualDamage;
 
   if (target.role.currentHp <= 0) {
     target.role.currentHp = 0;
     target.status = "Dead";
+    if (source) source.kills = (source.kills ?? 0) + 1;
+    if (!state.deathOrder) state.deathOrder = [];
+    state.deathOrder.push(target.playerId);
     // 角色死亡后立刻失去所有手牌，且不可成为攻击目标、不可发起攻击（getValidDamageTargets 仅含存活者）
     for (const c of target.handCards) {
       state.deckState.discardPile.push(c);
     }
     target.handCards = [];
     state.alivePlayerCount = getAlivePlayers(state).length;
+
+    // Necromancer Raise Ally: self-revive once when dying if skill is off cooldown
+    if (target.role.templateId === "role_necromancer") {
+      const raiseAlly = target.role.skills.find(
+        (s) => s.templateId === "skill_raise_ally"
+      );
+      if (raiseAlly && raiseAlly.currentCooldown === 0) {
+        revivePlayer(state, target, undefined, true);
+        const { tmpl } = getSkillTemplate(raiseAlly);
+        const levelCfg = tmpl?.levelConfigs.find(
+          (c) => c.level === raiseAlly.currentLevel
+        );
+        raiseAlly.currentCooldown = Math.max(
+          1,
+          levelCfg?.cooldown ?? tmpl?.baseCooldown ?? 1
+        );
+      }
+    }
   }
 }
 
@@ -348,6 +506,16 @@ function resolveSkillEffect(
       addShield(player, shield);
       break;
     }
+    case "skill_heal_and_shield_self": {
+      const cfg = tmpl.levelConfigs.find(
+        (c) => c.level === skill.currentLevel
+      );
+      const heal = cfg?.powerValue ?? 1;
+      const shield = typeof cfg?.extraParams?.shield === "number" ? cfg.extraParams.shield : (cfg?.powerValue ?? 1);
+      healPlayer(player, heal);
+      addShield(player, Number(shield));
+      break;
+    }
     case "skill_damage_and_heal_self": {
       const cfg = tmpl.levelConfigs.find(
         (c) => c.level === skill.currentLevel
@@ -366,8 +534,117 @@ function resolveSkillEffect(
       healPlayer(player, heal);
       break;
     }
+    case "skill_damage_and_stun": {
+      const cfg = tmpl.levelConfigs.find(
+        (c) => c.level === skill.currentLevel
+      );
+      const damage = cfg?.powerValue ?? 2;
+      if (damageTargets.length === 0) return;
+      const target =
+        explicitTarget &&
+        damageTargets.some((p) => p.playerId === explicitTarget.playerId)
+          ? explicitTarget
+          : damageTargets[Math.floor(Math.random() * damageTargets.length)];
+      applyDamage(state, player, target, damage);
+      break;
+    }
+    case "skill_piercing_damage": {
+      const cfg = tmpl.levelConfigs.find(
+        (c) => c.level === skill.currentLevel
+      );
+      const damage = cfg?.powerValue ?? 2;
+      if (damageTargets.length === 0) return;
+      const target =
+        explicitTarget &&
+        damageTargets.some((p) => p.playerId === explicitTarget.playerId)
+          ? explicitTarget
+          : damageTargets[Math.floor(Math.random() * damageTargets.length)];
+      applyDamage(state, player, target, damage, true);
+      break;
+    }
+    case "skill_damage_two_random": {
+      const cfg = tmpl.levelConfigs.find(
+        (c) => c.level === skill.currentLevel
+      );
+      const damage = cfg?.powerValue ?? 1;
+      const shuffled = [...damageTargets].sort(() => Math.random() - 0.5);
+      const count = Math.min(2, shuffled.length);
+      for (let i = 0; i < count; i++) {
+        applyDamage(state, player, shuffled[i], damage);
+      }
+      break;
+    }
+    case "skill_damage_and_slow":
+    case "skill_damage_plus_poison": {
+      const cfg = tmpl.levelConfigs.find(
+        (c) => c.level === skill.currentLevel
+      );
+      const damage = cfg?.powerValue ?? 2;
+      if (damageTargets.length === 0) return;
+      const target =
+        explicitTarget &&
+        damageTargets.some((p) => p.playerId === explicitTarget.playerId)
+          ? explicitTarget
+          : damageTargets[Math.floor(Math.random() * damageTargets.length)];
+      applyDamage(state, player, target, damage);
+      break;
+    }
+    case "skill_damage_inverse_hp": {
+      const cfg = tmpl.levelConfigs.find(
+        (c) => c.level === skill.currentLevel
+      );
+      const baseDamage = cfg?.powerValue ?? 2;
+      if (damageTargets.length === 0) return;
+      const target =
+        explicitTarget &&
+        damageTargets.some((p) => p.playerId === explicitTarget.playerId)
+          ? explicitTarget
+          : damageTargets[Math.floor(Math.random() * damageTargets.length)];
+      const maxHp = target.role.maxHp;
+      const currentHp = Math.max(1, target.role.currentHp);
+      const damage = Math.max(1, Math.floor(baseDamage * (maxHp / currentHp)));
+      applyDamage(state, player, target, damage);
+      break;
+    }
+    case "skill_damage_all_and_reduce_taken": {
+      const cfg = tmpl.levelConfigs.find(
+        (c) => c.level === skill.currentLevel
+      );
+      const damage = cfg?.powerValue ?? 1;
+      for (const t of damageTargets) {
+        applyDamage(state, player, t, damage);
+      }
+      const shieldAmount = cfg?.extraParams?.shield ?? 1;
+      addShield(player, Number(shieldAmount));
+      break;
+    }
+    case "skill_chain_damage": {
+      const cfg = tmpl.levelConfigs.find(
+        (c) => c.level === skill.currentLevel
+      );
+      const damage = cfg?.powerValue ?? 1;
+      if (damageTargets.length === 0) return;
+      let currentTarget =
+        explicitTarget &&
+        damageTargets.some((p) => p.playerId === explicitTarget.playerId)
+          ? explicitTarget
+          : damageTargets[Math.floor(Math.random() * damageTargets.length)];
+      applyDamage(state, player, currentTarget, damage);
+      break;
+    }
+    case "skill_revive": {
+      const valid = getValidReviveTargets(state, player.playerId);
+      if (
+        !explicitTarget ||
+        !valid.some((p) => p.playerId === explicitTarget.playerId)
+      )
+        return;
+      if (explicitTarget.status !== "Dead") return;
+      revivePlayer(state, explicitTarget, player.playerId, true);
+      break;
+    }
     default:
-    // Many specialised effects are not implemented in this prototype.
+    // Other specialised effects (silence, slow, poison, etc.) not yet implemented.
   }
 }
 
@@ -538,18 +815,20 @@ function getSkillMaxLevel(state: GameState): number {
   return state.currentTurn > 3 ? 10 : 3;
 }
 
-/** 超过3回合时应用一次：技能等级上限10，全员最大血量+5、当前血量+5（不超过新上限）、护盾+5。
- * 团队模式额外：手牌中进攻牌升级为最高级；之后抽到的进攻牌仅最高级；非进攻牌变为 PLUS（+1 属性）。 */
+/** 超过3回合时应用一次：技能等级上限10，存活者最大血量+5、当前血量+5（不超过新上限）、护盾+5。
+ * 团队模式额外：手牌中进攻牌升级为最高级；之后抽到的进攻牌仅最高级；非进攻牌变为 PLUS（+1 属性）。
+ * 阵亡角色不获得血量、护盾或手牌。 */
 function applyRound3BonusIfNeeded(state: GameState) {
   if (state.currentTurn <= 3 || state.round3BonusApplied) return;
   state.round3BonusApplied = true;
-  for (const p of state.players) {
+  const alive = getAlivePlayers(state);
+  for (const p of alive) {
     p.role.maxHp += 5;
     p.role.currentHp = Math.min(p.role.currentHp + 5, p.role.maxHp);
     p.role.shield += 5;
   }
   if (state.gameMode === "team") {
-    for (const p of state.players) {
+    for (const p of alive) {
       for (const c of p.handCards) {
         if (isOffensiveCard(c.templateId)) {
           c.templateId = getMaxLevelOffensiveId(c.templateId);
@@ -562,7 +841,12 @@ function applyRound3BonusIfNeeded(state: GameState) {
 function drawPhase(state: GameState) {
   state.currentPhase = "Draw";
   state.currentTurn += 1;
+  state.damageImmuneUntilEndOfTurn = undefined;
   applyRound3BonusIfNeeded(state);
+  // Solo Duel (personal): bots cannot escape. Team mode only: 2% per bot, max 1 escape per round.
+  if (state.gameMode !== "personal") {
+    tryBotEscapeRound(state);
+  }
   const alive = getAlivePlayers(state);
   const drawPile = state.deckState.drawPile;
 
@@ -738,7 +1022,7 @@ export function playCardForPlayer(
   return true;
 }
 
-/** Human uses a role skill by templateId. Returns true if used. */
+/** Human uses a role skill by templateId. Returns true if used. Necromancer's Raise Ally can be used when the caster is dead. */
 export function useSkillForPlayer(
   state: GameState,
   playerId: string,
@@ -747,20 +1031,29 @@ export function useSkillForPlayer(
 ): boolean {
   const player = state.players.find((p) => p.playerId === playerId);
   if (!player) return false;
-  if (player.status !== "Alive") return false;
   const skill = player.role.skills.find((s) => s.templateId === skillTemplateId);
   if (!skill) return false;
+  const { tmpl } = getSkillTemplate(skill);
+  const isRaiseAlly = tmpl?.effectScriptId === "skill_revive";
+  if (player.status !== "Alive" && !isRaiseAlly) return false;
   if (skill.currentCooldown > 0) return false;
-
-  const target =
-    targetPlayerId &&
-    state.players.find(
-      (p) => p.playerId === targetPlayerId && p.status === "Alive"
-    );
+  let target: PlayerInGame | undefined;
+  if (targetPlayerId) {
+    const found = state.players.find((p) => p.playerId === targetPlayerId);
+    if (tmpl?.effectScriptId === "skill_revive") {
+      const validRevive = getValidReviveTargets(state, playerId);
+      target =
+        found && validRevive.some((p) => p.playerId === found.playerId)
+          ? found
+          : undefined;
+    } else {
+      target =
+        found && found.status === "Alive" ? found : undefined;
+    }
+  }
 
   resolveSkillEffect(state, player, skill, target);
 
-  const { tmpl } = getSkillTemplate(skill);
   const levelCfg = tmpl?.levelConfigs.find(
     (c) => c.level === skill.currentLevel
   );
@@ -798,17 +1091,41 @@ export function getBotActionsForTurn(
     if (p.playerId === humanPlayerId) continue;
     const damageTargets = getValidDamageTargets(state, p.playerId);
 
-    // 1) All skills with CD=0, each once (damage skills need enemy target)
+    // 1) All skills with CD=0, each once (damage skills need enemy target; revive needs dead ally)
     for (const skill of p.role.skills) {
       if (skill.currentCooldown > 0) continue;
       const { tmpl } = getSkillTemplate(skill);
       if (!tmpl) continue;
-      const needsTarget =
+      const needsDamageTarget =
         tmpl.targetType === "SingleOther" || tmpl.targetType === "MultipleOthers";
-      const targetPlayerId =
-        needsTarget && damageTargets.length > 0
-          ? pickBotTarget(damageTargets, humanPlayerId)
-          : null;
+      const needsReviveTarget =
+        tmpl.targetType === "DeadOnly" && tmpl.effectScriptId === "skill_revive";
+      const reviveTargets = needsReviveTarget
+        ? getValidReviveTargets(state, p.playerId)
+        : [];
+      let targetPlayerId: string | null;
+      if (needsReviveTarget) {
+        if (reviveTargets.length === 0) {
+          targetPlayerId = null;
+        } else {
+          const livingTeammates = alive.filter(
+            (q) => q.teamId === p.teamId && q.playerId !== p.playerId
+          );
+          const totalHp = livingTeammates.reduce((s, q) => s + q.role.currentHp, 0);
+          const totalMax = livingTeammates.reduce((s, q) => s + q.role.maxHp, 0);
+          const useReviveWhenTeamLow =
+            livingTeammates.length === 0 || (totalMax > 0 && totalHp / totalMax < 0.5);
+          targetPlayerId = useReviveWhenTeamLow
+            ? reviveTargets[Math.floor(Math.random() * reviveTargets.length)].playerId
+            : null;
+        }
+      } else {
+        targetPlayerId =
+          needsDamageTarget && damageTargets.length > 0
+            ? pickBotTarget(damageTargets, humanPlayerId)
+            : null;
+      }
+      if (needsReviveTarget && targetPlayerId === null) continue;
       actions.push({
         type: "skill",
         botId: p.playerId,
@@ -836,6 +1153,30 @@ export function getBotActionsForTurn(
         targetPlayerId,
       });
     }
+  }
+
+  // Dead Necromancers can use Raise Ally (revive from the grave)
+  const dead = state.players.filter((p) => p.status === "Dead");
+  for (const p of dead) {
+    if (p.role.templateId !== "role_necromancer") continue;
+    const raiseAlly = p.role.skills.find((s) => s.templateId === "skill_raise_ally");
+    if (!raiseAlly || raiseAlly.currentCooldown > 0) continue;
+    const reviveTargets = getValidReviveTargets(state, p.playerId);
+    if (reviveTargets.length === 0) continue;
+    const livingTeammates = alive.filter(
+      (q) => q.teamId === p.teamId && q.playerId !== p.playerId
+    );
+    const totalHp = livingTeammates.reduce((s, q) => s + q.role.currentHp, 0);
+    const totalMax = livingTeammates.reduce((s, q) => s + q.role.maxHp, 0);
+    const useReviveWhenTeamLow =
+      livingTeammates.length === 0 || (totalMax > 0 && totalHp / totalMax < 0.5);
+    if (!useReviveWhenTeamLow) continue;
+    actions.push({
+      type: "skill",
+      botId: p.playerId,
+      skillTemplateId: "skill_raise_ally",
+      targetPlayerId: reviveTargets[Math.floor(Math.random() * reviveTargets.length)].playerId,
+    });
   }
   return actions;
 }
@@ -988,12 +1329,79 @@ export function resolveBotsAndEndActionPhase(
   endActionPhase(state);
 }
 
-export function isGameOver(state: GameState): boolean {
-  if (state.gameMode === "team") {
+/** When game would otherwise end, revive one dead Necromancer with Raise Ally off CD so we do not end prematurely. Called only when wouldEnd is true. */
+function processPendingNecromancerRevives(
+  state: GameState,
+  wouldEnd: { teamWiped: boolean } | { personalOneLeft: boolean }
+): void {
+  if (state.gameMode === "team" && "teamWiped" in wouldEnd && wouldEnd.teamWiped) {
     const alive = getAlivePlayers(state);
     const teamAAlive = alive.some((p) => p.teamId === "teamA");
     const teamBAlive = alive.some((p) => p.teamId === "teamB");
+    const wipedTeamId = !teamAAlive ? "teamA" : "teamB";
+    const deadNecro = state.players.find(
+      (p) =>
+        p.status === "Dead" &&
+        p.teamId === wipedTeamId &&
+        p.role.templateId === "role_necromancer"
+    );
+    const raiseAlly = deadNecro?.role.skills.find(
+      (s) => s.templateId === "skill_raise_ally" && s.currentCooldown === 0
+    );
+    if (deadNecro && raiseAlly) {
+      revivePlayer(state, deadNecro, undefined, true);
+      const { tmpl } = getSkillTemplate(raiseAlly);
+      const levelCfg = tmpl?.levelConfigs.find(
+        (c) => c.level === raiseAlly.currentLevel
+      );
+      raiseAlly.currentCooldown = Math.max(
+        1,
+        levelCfg?.cooldown ?? tmpl?.baseCooldown ?? 1
+      );
+    }
+    return;
+  }
+  if (
+    state.gameMode === "personal" &&
+    "personalOneLeft" in wouldEnd &&
+    wouldEnd.personalOneLeft
+  ) {
+    const deadNecro = state.players.find(
+      (p) =>
+        p.status === "Dead" && p.role.templateId === "role_necromancer"
+    );
+    const raiseAlly = deadNecro?.role.skills.find(
+      (s) => s.templateId === "skill_raise_ally" && s.currentCooldown === 0
+    );
+    if (deadNecro && raiseAlly) {
+      revivePlayer(state, deadNecro, undefined, true);
+      const { tmpl } = getSkillTemplate(raiseAlly);
+      const levelCfg = tmpl?.levelConfigs.find(
+        (c) => c.level === raiseAlly.currentLevel
+      );
+      raiseAlly.currentCooldown = Math.max(
+        1,
+        levelCfg?.cooldown ?? tmpl?.baseCooldown ?? 1
+      );
+    }
+  }
+}
+
+export function isGameOver(state: GameState): boolean {
+  if (state.gameMode === "team") {
+    let alive = getAlivePlayers(state);
+    let teamAAlive = alive.some((p) => p.teamId === "teamA");
+    let teamBAlive = alive.some((p) => p.teamId === "teamB");
+    if (!teamAAlive || !teamBAlive) {
+      processPendingNecromancerRevives(state, { teamWiped: true });
+      alive = getAlivePlayers(state);
+      teamAAlive = alive.some((p) => p.teamId === "teamA");
+      teamBAlive = alive.some((p) => p.teamId === "teamB");
+    }
     return !teamAAlive || !teamBAlive;
+  }
+  if (state.alivePlayerCount <= 1) {
+    processPendingNecromancerRevives(state, { personalOneLeft: true });
   }
   return state.alivePlayerCount <= 1;
 }

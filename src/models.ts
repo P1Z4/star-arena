@@ -91,6 +91,14 @@ export interface PlayerInGame {
   damageThisTurn: number;
   damageLastTurn: number;
   isBot: boolean;
+  /** 局内显示名：玩家为用户名，Bot 为当局随机名 */
+  displayName?: string;
+  /** 本局累计造成伤害（用于结算） */
+  totalDamageDealt?: number;
+  /** 本局累计受到伤害（用于结算） */
+  totalDamageReceived?: number;
+  /** 本局击杀数（造成致命伤害次数） */
+  kills?: number;
   /** Skill points to allocate this upgrade phase (human only when phase is SkillUpgrade). */
   pendingSkillPoints?: number;
   /** Team id in team duel mode (e.g. "teamA", "teamB"). P1–P4 = teamA, P5–P8 = teamB. */
@@ -117,5 +125,11 @@ export interface GameState {
   gameMode: GameMode;
   /** 超过3回合后已应用过一次的加成（技能等级上限10、全员最大血量+5、护盾+5） */
   round3BonusApplied?: boolean;
+  /** 死亡顺序（第一个死的排最前） */
+  deathOrder?: string[];
+  /** 最近一次复活（用于 UI 显示）；展示后应由 UI 清除 */
+  lastRevive?: { targetPlayerId: string; sourcePlayerId: string };
+  /** Raise Ally 复活后本回合内免疫伤害；下回合 Draw 时清除 */
+  damageImmuneUntilEndOfTurn?: string[];
 }
 
