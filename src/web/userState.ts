@@ -119,7 +119,7 @@ export function login() {
   setUserState({ isLoggedIn: true });
 }
 
-/** 对局结束：+1 对局数，并更新排位经验。段位由当前 XP 计算，经验减少时会掉段（如 Stone 掉回 Wood）。quitMidGame: 中途重启/退出，固定 -20 XP。 */
+/** 对局结束：+1 对局数，并更新排位经验。Duel Arena (1v1) 无段位无 XP；Personal Duel (Solo) 用个人段位；team 用团队段位。quitMidGame: 中途重启/退出，固定 -20 XP。 */
 export function onGameEnd(payload: {
   gameMode: "personal" | "team";
   humanWon: boolean;
@@ -127,21 +127,38 @@ export function onGameEnd(payload: {
   humanKills: number;
   /** When true (restart/exit mid-game while alive), XP is always -20 regardless of kills. */
   quitMidGame?: boolean;
+  /** Duel Arena 1v1: no ranks, no XP. Personal Duel (Solo) has ranks. */
+  isDuelArena?: boolean;
 }) {
-  const { gameMode, humanWon, humanDiedFirst, humanKills, quitMidGame } = payload;
+  const { gameMode, humanWon, humanDiedFirst, humanKills, quitMidGame, isDuelArena } = payload;
   state = { ...state, gamesPlayed: state.gamesPlayed + 1 };
 
-  if (gameMode === "personal") {
-    // Solo (personal) mode: no XP, no ranks
-  } else {
-  let xp: number;
-  if (quitMidGame) {
-    xp = -20; // restart or exit mid-game: always -20 XP
-  } else if (humanWon) {
-    xp = 10 + 10 * humanKills + 5 * humanKills; // base +10, +10 per kill, +5 per kill bonus
-  } else {
-    xp = (humanDiedFirst ? -20 : -10) + 5 * humanKills; // lose: base -20/-10, +5 per kill
+  if (isDuelArena) {
+    // Duel Arena (1v1): no XP, no ranks
+    save(state);
+    return;
   }
+
+  const xp =
+    quitMidGame
+      ? -20
+      : humanWon
+        ? 10 + 10 * humanKills + 5 * humanKills
+        : (humanDiedFirst ? -20 : -10) + 5 * humanKills;
+
+  if (gameMode === "personal") {
+    // Personal Duel (Solo): personal rank and XP
+    const beforeXP = state.personalXP;
+    const { tierIndex: beforeTier } = xpToRank(beforeXP);
+    const isGodly = beforeTier >= RANK_TIERS.length - 1;
+    state.personalXP = Math.max(0, state.personalXP + xp);
+    const { tierIndex: afterTier } = xpToRank(state.personalXP);
+    if (afterTier > state.highestPersonalTierIndex) {
+      state.highestPersonalTierIndex = afterTier;
+    }
+    if (isGodly && humanWon) state.personalGodlyWins += 1;
+  } else {
+    // Team: team rank and XP
     const beforeXP = state.teamXP;
     const { tierIndex: beforeTier } = xpToRank(beforeXP);
     const isGodly = beforeTier >= RANK_TIERS.length - 1;

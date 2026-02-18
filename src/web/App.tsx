@@ -794,19 +794,21 @@ export const App: React.FC = () => {
           const humanDiedFirst = (next.deathOrder ?? [])[0] === HUMAN_PLAYER_ID;
           const humanPlayer = next.players.find((p) => p.playerId === HUMAN_PLAYER_ID);
           const humanKills = humanPlayer?.kills ?? (humanWon ? (next.gameMode === "team" ? 4 : Math.max(0, (next.players?.length ?? 4) - 1)) : 0);
+          const isDuelArena = next.gameMode === "personal" && (next.players?.length ?? 0) === 2;
           const noRankStr = t("soloNoRank", lang);
-          const oldRank = next.gameMode === "personal" ? null : getRankInfo(next.gameMode);
-          const oldRankStr = next.gameMode === "personal" ? noRankStr : (oldRank!.isGodly ? `${getTierNameTranslated(oldRank!.tierName, lang)} ${t("wins", lang)}${oldRank!.godlyWins}` : `${getTierNameTranslated(oldRank!.tierName, lang)} Lv.${oldRank!.level}`);
+          const oldRank = isDuelArena ? null : getRankInfo(next.gameMode);
+          const oldRankStr = isDuelArena ? noRankStr : (oldRank!.isGodly ? `${getTierNameTranslated(oldRank!.tierName, lang)} ${t("wins", lang)}${oldRank!.godlyWins}` : `${getTierNameTranslated(oldRank!.tierName, lang)} Lv.${oldRank!.level}`);
           onGameEnd({
             gameMode: next.gameMode,
             humanWon,
             humanDiedFirst,
             humanKills,
+            isDuelArena,
           });
           setUser(getUserState());
-          const newRank = next.gameMode === "personal" ? null : getRankInfo(next.gameMode);
-          const newRankStr = next.gameMode === "personal" ? noRankStr : (newRank!.isGodly ? `${getTierNameTranslated(newRank!.tierName, lang)} ${t("wins", lang)}${newRank!.godlyWins}` : `${getTierNameTranslated(newRank!.tierName, lang)} Lv.${newRank!.level}`);
-          const xpChange = next.gameMode === "personal" ? 0 : (humanWon ? 10 + 10 * humanKills : (humanDiedFirst ? -20 : -10)) + 5 * humanKills;
+          const newRank = isDuelArena ? null : getRankInfo(next.gameMode);
+          const newRankStr = isDuelArena ? noRankStr : (newRank!.isGodly ? `${getTierNameTranslated(newRank!.tierName, lang)} ${t("wins", lang)}${newRank!.godlyWins}` : `${getTierNameTranslated(newRank!.tierName, lang)} Lv.${newRank!.level}`);
+          const xpChange = isDuelArena ? 0 : (humanWon ? 10 + 10 * humanKills : (humanDiedFirst ? -20 : -10)) + 5 * humanKills;
           setGameEndResult({
             xpChange,
             damageDealt: humanPlayer?.totalDamageDealt ?? 0,
@@ -951,14 +953,15 @@ export const App: React.FC = () => {
         const humanDiedFirst = (next.deathOrder ?? [])[0] === HUMAN_PLAYER_ID;
         const humanPlayer = next.players.find((p) => p.playerId === HUMAN_PLAYER_ID);
         const humanKills = humanPlayer?.kills ?? (humanWon ? (next.gameMode === "team" ? 4 : Math.max(0, (next.players?.length ?? 4) - 1)) : 0);
+        const isDuelArena = next.gameMode === "personal" && (next.players?.length ?? 0) === 2;
         const noRankStr = t("soloNoRank", lang);
-        const oldRank = next.gameMode === "personal" ? null : getRankInfo(next.gameMode);
-        const oldRankStr = next.gameMode === "personal" ? noRankStr : (oldRank!.isGodly ? `${getTierNameTranslated(oldRank!.tierName, lang)} ${t("wins", lang)}${oldRank!.godlyWins}` : `${getTierNameTranslated(oldRank!.tierName, lang)} Lv.${oldRank!.level}`);
-        onGameEnd({ gameMode: next.gameMode, humanWon, humanDiedFirst, humanKills });
+        const oldRank = isDuelArena ? null : getRankInfo(next.gameMode);
+        const oldRankStr = isDuelArena ? noRankStr : (oldRank!.isGodly ? `${getTierNameTranslated(oldRank!.tierName, lang)} ${t("wins", lang)}${oldRank!.godlyWins}` : `${getTierNameTranslated(oldRank!.tierName, lang)} Lv.${oldRank!.level}`);
+        onGameEnd({ gameMode: next.gameMode, humanWon, humanDiedFirst, humanKills, isDuelArena });
         setUser(getUserState());
-        const newRank = next.gameMode === "personal" ? null : getRankInfo(next.gameMode);
-        const newRankStr = next.gameMode === "personal" ? noRankStr : (newRank!.isGodly ? `${getTierNameTranslated(newRank!.tierName, lang)} ${t("wins", lang)}${newRank!.godlyWins}` : `${getTierNameTranslated(newRank!.tierName, lang)} Lv.${newRank!.level}`);
-        const xpChange = next.gameMode === "personal" ? 0 : (humanWon ? 10 + 10 * humanKills : (humanDiedFirst ? -20 : -10)) + 5 * humanKills;
+        const newRank = isDuelArena ? null : getRankInfo(next.gameMode);
+        const newRankStr = isDuelArena ? noRankStr : (newRank!.isGodly ? `${getTierNameTranslated(newRank!.tierName, lang)} ${t("wins", lang)}${newRank!.godlyWins}` : `${getTierNameTranslated(newRank!.tierName, lang)} Lv.${newRank!.level}`);
+        const xpChange = isDuelArena ? 0 : (humanWon ? 10 + 10 * humanKills : (humanDiedFirst ? -20 : -10)) + 5 * humanKills;
         setGameEndResult({
           xpChange,
           damageDealt: humanPlayer?.totalDamageDealt ?? 0,
@@ -1019,14 +1022,15 @@ export const App: React.FC = () => {
       const humanDiedFirst = (next.deathOrder ?? [])[0] === HUMAN_PLAYER_ID;
       const humanPlayer = next.players.find((p) => p.playerId === HUMAN_PLAYER_ID);
       const humanKills = humanPlayer?.kills ?? (humanWon ? (next.gameMode === "team" ? 4 : Math.max(0, (next.players?.length ?? 4) - 1)) : 0);
+      const isDuelArena = next.gameMode === "personal" && (next.players?.length ?? 0) === 2;
       const noRankStr = t("soloNoRank", lang);
-      const oldRank = next.gameMode === "personal" ? null : getRankInfo(next.gameMode);
-      const oldRankStr = next.gameMode === "personal" ? noRankStr : (oldRank!.isGodly ? `${getTierNameTranslated(oldRank!.tierName, lang)} ${t("wins", lang)}${oldRank!.godlyWins}` : `${getTierNameTranslated(oldRank!.tierName, lang)} Lv.${oldRank!.level}`);
-      onGameEnd({ gameMode: next.gameMode, humanWon, humanDiedFirst, humanKills });
+      const oldRank = isDuelArena ? null : getRankInfo(next.gameMode);
+      const oldRankStr = isDuelArena ? noRankStr : (oldRank!.isGodly ? `${getTierNameTranslated(oldRank!.tierName, lang)} ${t("wins", lang)}${oldRank!.godlyWins}` : `${getTierNameTranslated(oldRank!.tierName, lang)} Lv.${oldRank!.level}`);
+      onGameEnd({ gameMode: next.gameMode, humanWon, humanDiedFirst, humanKills, isDuelArena });
       setUser(getUserState());
-      const newRank = next.gameMode === "personal" ? null : getRankInfo(next.gameMode);
-      const newRankStr = next.gameMode === "personal" ? noRankStr : (newRank!.isGodly ? `${getTierNameTranslated(newRank!.tierName, lang)} ${t("wins", lang)}${newRank!.godlyWins}` : `${getTierNameTranslated(newRank!.tierName, lang)} Lv.${newRank!.level}`);
-      const xpChange = next.gameMode === "personal" ? 0 : (humanWon ? 10 + 10 * humanKills : (humanDiedFirst ? -20 : -10)) + 5 * humanKills;
+      const newRank = isDuelArena ? null : getRankInfo(next.gameMode);
+      const newRankStr = isDuelArena ? noRankStr : (newRank!.isGodly ? `${getTierNameTranslated(newRank!.tierName, lang)} ${t("wins", lang)}${newRank!.godlyWins}` : `${getTierNameTranslated(newRank!.tierName, lang)} Lv.${newRank!.level}`);
+      const xpChange = isDuelArena ? 0 : (humanWon ? 10 + 10 * humanKills : (humanDiedFirst ? -20 : -10)) + 5 * humanKills;
       setGameEndResult({
         xpChange,
         damageDealt: humanPlayer?.totalDamageDealt ?? 0,
@@ -1069,19 +1073,21 @@ export const App: React.FC = () => {
       const humanDiedFirst = (next.deathOrder ?? [])[0] === HUMAN_PLAYER_ID;
       const humanPlayer = next.players.find((p) => p.playerId === HUMAN_PLAYER_ID);
       const humanKills = humanPlayer?.kills ?? (humanWon ? (next.gameMode === "team" ? 4 : Math.max(0, (next.players?.length ?? 4) - 1)) : 0);
+      const isDuelArena = next.gameMode === "personal" && (next.players?.length ?? 0) === 2;
       const noRankStr = t("soloNoRank", lang);
-      const oldRank = next.gameMode === "personal" ? null : getRankInfo(next.gameMode);
-      const oldRankStr = next.gameMode === "personal" ? noRankStr : (oldRank!.isGodly ? `${getTierNameTranslated(oldRank!.tierName, lang)} ${t("wins", lang)}${oldRank!.godlyWins}` : `${getTierNameTranslated(oldRank!.tierName, lang)} Lv.${oldRank!.level}`);
+      const oldRank = isDuelArena ? null : getRankInfo(next.gameMode);
+      const oldRankStr = isDuelArena ? noRankStr : (oldRank!.isGodly ? `${getTierNameTranslated(oldRank!.tierName, lang)} ${t("wins", lang)}${oldRank!.godlyWins}` : `${getTierNameTranslated(oldRank!.tierName, lang)} Lv.${oldRank!.level}`);
       onGameEnd({
         gameMode: next.gameMode,
         humanWon,
         humanDiedFirst,
         humanKills,
+        isDuelArena,
       });
       setUser(getUserState());
-      const newRank = next.gameMode === "personal" ? null : getRankInfo(next.gameMode);
-      const newRankStr = next.gameMode === "personal" ? noRankStr : (newRank!.isGodly ? `${getTierNameTranslated(newRank!.tierName, lang)} ${t("wins", lang)}${newRank!.godlyWins}` : `${getTierNameTranslated(newRank!.tierName, lang)} Lv.${newRank!.level}`);
-      const xpChange = next.gameMode === "personal" ? 0 : (humanWon ? 10 + 10 * humanKills : (humanDiedFirst ? -20 : -10)) + 5 * humanKills;
+      const newRank = isDuelArena ? null : getRankInfo(next.gameMode);
+      const newRankStr = isDuelArena ? noRankStr : (newRank!.isGodly ? `${getTierNameTranslated(newRank!.tierName, lang)} ${t("wins", lang)}${newRank!.godlyWins}` : `${getTierNameTranslated(newRank!.tierName, lang)} Lv.${newRank!.level}`);
+      const xpChange = isDuelArena ? 0 : (humanWon ? 10 + 10 * humanKills : (humanDiedFirst ? -20 : -10)) + 5 * humanKills;
       setGameEndResult({
         xpChange,
         damageDealt: humanPlayer?.totalDamageDealt ?? 0,
@@ -1211,21 +1217,23 @@ export const App: React.FC = () => {
       return;
     }
     if (state && !isGameOver(state)) {
+      const isDuelArena = state.gameMode === "personal" && (state.players?.length ?? 0) === 2;
       const noRankStr = t("soloNoRank", lang);
-      const oldRank = state.gameMode === "personal" ? null : getRankInfo(state.gameMode);
-      const oldRankStr = state.gameMode === "personal" ? noRankStr : (oldRank!.isGodly ? `${getTierNameTranslated(oldRank!.tierName, lang)} ${t("wins", lang)}${oldRank!.godlyWins}` : `${getTierNameTranslated(oldRank!.tierName, lang)} Lv.${oldRank!.level}`);
+      const oldRank = isDuelArena ? null : getRankInfo(state.gameMode);
+      const oldRankStr = isDuelArena ? noRankStr : (oldRank!.isGodly ? `${getTierNameTranslated(oldRank!.tierName, lang)} ${t("wins", lang)}${oldRank!.godlyWins}` : `${getTierNameTranslated(oldRank!.tierName, lang)} Lv.${oldRank!.level}`);
       onGameEnd({
         gameMode: state.gameMode,
         humanWon: false,
         humanDiedFirst: false,
         humanKills: 0,
         quitMidGame: true,
+        isDuelArena,
       });
       setUser(getUserState());
-      const newRank = state.gameMode === "personal" ? null : getRankInfo(state.gameMode);
-      const newRankStr = state.gameMode === "personal" ? noRankStr : (newRank!.isGodly ? `${getTierNameTranslated(newRank!.tierName, lang)} ${t("wins", lang)}${newRank!.godlyWins}` : `${getTierNameTranslated(newRank!.tierName, lang)} Lv.${newRank!.level}`);
+      const newRank = isDuelArena ? null : getRankInfo(state.gameMode);
+      const newRankStr = isDuelArena ? noRankStr : (newRank!.isGodly ? `${getTierNameTranslated(newRank!.tierName, lang)} ${t("wins", lang)}${newRank!.godlyWins}` : `${getTierNameTranslated(newRank!.tierName, lang)} Lv.${newRank!.level}`);
       setGameEndResult({
-        xpChange: state.gameMode === "personal" ? 0 : -20,
+        xpChange: isDuelArena ? 0 : -20,
         damageDealt: human?.totalDamageDealt ?? 0,
         damageReceived: human?.totalDamageReceived ?? 0,
         kills: human?.kills ?? 0,
@@ -1252,19 +1260,21 @@ export const App: React.FC = () => {
     if (!state || !human || human.status === "Alive" || isGameOver(state)) return;
     const humanDiedFirst = (state.deathOrder ?? [])[0] === HUMAN_PLAYER_ID;
     const kills = human.kills ?? 0;
+    const isDuelArena = state.gameMode === "personal" && (state.players?.length ?? 0) === 2;
     const noRankStr = t("soloNoRank", lang);
-    const xpChange = state.gameMode === "personal" ? 0 : (humanDiedFirst ? -20 : -10) + 5 * kills;
-    const oldRank = state.gameMode === "personal" ? null : getRankInfo(state.gameMode);
-    const oldRankStr = state.gameMode === "personal" ? noRankStr : (oldRank!.isGodly ? `${getTierNameTranslated(oldRank!.tierName, lang)} ${t("wins", lang)}${oldRank!.godlyWins}` : `${getTierNameTranslated(oldRank!.tierName, lang)} Lv.${oldRank!.level}`);
+    const xpChange = isDuelArena ? 0 : (humanDiedFirst ? -20 : -10) + 5 * kills;
+    const oldRank = isDuelArena ? null : getRankInfo(state.gameMode);
+    const oldRankStr = isDuelArena ? noRankStr : (oldRank!.isGodly ? `${getTierNameTranslated(oldRank!.tierName, lang)} ${t("wins", lang)}${oldRank!.godlyWins}` : `${getTierNameTranslated(oldRank!.tierName, lang)} Lv.${oldRank!.level}`);
     onGameEnd({
       gameMode: state.gameMode,
       humanWon: false,
       humanDiedFirst,
       humanKills: kills,
+      isDuelArena,
     });
     setUser(getUserState());
-    const newRank = state.gameMode === "personal" ? null : getRankInfo(state.gameMode);
-    const newRankStr = state.gameMode === "personal" ? noRankStr : (newRank!.isGodly ? `${getTierNameTranslated(newRank!.tierName, lang)} ${t("wins", lang)}${newRank!.godlyWins}` : `${getTierNameTranslated(newRank!.tierName, lang)} Lv.${newRank!.level}`);
+    const newRank = isDuelArena ? null : getRankInfo(state.gameMode);
+    const newRankStr = isDuelArena ? noRankStr : (newRank!.isGodly ? `${getTierNameTranslated(newRank!.tierName, lang)} ${t("wins", lang)}${newRank!.godlyWins}` : `${getTierNameTranslated(newRank!.tierName, lang)} Lv.${newRank!.level}`);
     setGameEndResult({
       xpChange,
       damageDealt: human.totalDamageDealt ?? 0,
@@ -2212,10 +2222,12 @@ export const App: React.FC = () => {
             >
               <div style={{ fontSize: "12px", color: "#94a3b8", marginBottom: "4px" }}>{t("personalRank", lang)}</div>
               <div style={{ fontSize: "18px", fontWeight: 700, color: "#f97316" }}>
-                Solo
+                {getRankInfo("personal").tierEmoji} {getRankInfo("personal").tierName}
               </div>
               <div style={{ fontSize: "13px", color: "#e5e7eb" }}>
-                {t("soloNoRank", lang)}
+                {getRankInfo("personal").isGodly
+                  ? `${t("wins", lang)} ${getRankInfo("personal").godlyWins}`
+                  : `Lv.${getRankInfo("personal").level} · ${getRankInfo("personal").xpInLevel}/${getRankInfo("personal").xpPerLevel} XP`}
               </div>
             </button>
           )}
